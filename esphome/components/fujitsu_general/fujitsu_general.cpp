@@ -27,7 +27,8 @@ const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_STATE = 0xFE;
 const uint8_t FUJITSU_GENERAL_UTIL_MESSAGE_LENGTH = 7;
 const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_OFF = 0x02;
 const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_ECONOMY = 0x09;
-const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_NUDGE = 0x6C;
+const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_STEP_VERT = 0x6C;
+const uint8_t FUJITSU_GENERAL_MESSAGE_TYPE_STEP_HORIZ = 0x79;
 
 // State header
 const uint8_t FUJITSU_GENERAL_STATE_HEADER_BYTE0 = 0x09;
@@ -188,7 +189,21 @@ void FujitsuGeneralClimate::transmit_state() {
 
 void FujitsuGeneralClimate::transmit_off_() {
   ESP_LOGV(TAG, "Transmit off");
+  this->transmit_util_command_(FUJITSU_GENERAL_MESSAGE_TYPE_OFF);
+  this->power_ = false;
+}
 
+void FujitsuGeneralClimate::step_vertical_vane() {
+  ESP_LOGV(TAG, "Step vertical vane");
+  this->transmit_util_command_(FUJITSU_GENERAL_MESSAGE_TYPE_STEP_VERT);
+}
+
+void FujitsuGeneralClimate::step_horizontal_vane() {
+  ESP_LOGV(TAG, "Step horizontal vane");
+  this->transmit_util_command_(FUJITSU_GENERAL_MESSAGE_TYPE_STEP_HORIZ);
+}
+
+void FujitsuGeneralClimate::transmit_util_command_(uint8_t command_byte) {
   uint8_t remote_state[FUJITSU_GENERAL_UTIL_MESSAGE_LENGTH] = {0};
 
   remote_state[0] = FUJITSU_GENERAL_COMMON_BYTE0;
@@ -196,12 +211,10 @@ void FujitsuGeneralClimate::transmit_off_() {
   remote_state[2] = FUJITSU_GENERAL_COMMON_BYTE2;
   remote_state[3] = FUJITSU_GENERAL_COMMON_BYTE3;
   remote_state[4] = FUJITSU_GENERAL_COMMON_BYTE4;
-  remote_state[5] = FUJITSU_GENERAL_MESSAGE_TYPE_OFF;
+  remote_state[5] = command_byte;
   remote_state[6] = this->checksum_util_(remote_state);
 
   this->transmit_(remote_state, FUJITSU_GENERAL_UTIL_MESSAGE_LENGTH);
-
-  this->power_ = false;
 }
 
 void FujitsuGeneralClimate::transmit_(uint8_t const *message, uint8_t length) {
@@ -277,7 +290,8 @@ bool FujitsuGeneralClimate::on_receive(remote_base::RemoteReceiveData data) {
       break;
     case FUJITSU_GENERAL_MESSAGE_TYPE_OFF:
     case FUJITSU_GENERAL_MESSAGE_TYPE_ECONOMY:
-    case FUJITSU_GENERAL_MESSAGE_TYPE_NUDGE:
+    case FUJITSU_GENERAL_MESSAGE_TYPE_STEP_VERT:
+    case FUJITSU_GENERAL_MESSAGE_TYPE_STEP_HORIZ:
       ESP_LOGV(TAG, "Received util message");
       recv_message_length = FUJITSU_GENERAL_UTIL_MESSAGE_LENGTH;
       break;
