@@ -55,6 +55,11 @@ class FujitsuGeneralClimate final : public climate_ir::ClimateIR {
                   {climate::CLIMATE_SWING_OFF, climate::CLIMATE_SWING_VERTICAL, climate::CLIMATE_SWING_HORIZONTAL,
                    climate::CLIMATE_SWING_BOTH}) {}
 
+  /// Step the vertical vane to its next preset position.
+  void step_vertical_vane();
+  /// Step the horizontal vane to its next preset position.
+  void step_horizontal_vane();
+
  protected:
   /// Transmit via IR the state of this climate controller.
   void transmit_state() override;
@@ -66,6 +71,9 @@ class FujitsuGeneralClimate final : public climate_ir::ClimateIR {
 
   /// Transmit message as IR pulses
   void transmit_(uint8_t const *message, uint8_t length);
+
+  /// Build and transmit a util message with the given command byte.
+  void transmit_util_command_(uint8_t command_byte);
 
   /// Calculate checksum for a state message
   uint8_t checksum_state_(uint8_t const *message);
